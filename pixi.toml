@@ -1,0 +1,45 @@
+[workspace]
+name = "spatio-darlin"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[tasks]
+test = "python -m pytest -q"
+lint = "ruff check src scripts tests tutorials"
+
+[dependencies]
+python = "3.12.*"
+numpy = ">=2,<3"
+pandas = ">=2.2,<3"
+scipy = ">=1.11,<2"
+matplotlib-base = ">=3.8,<4"
+matplotlib-venn = ">=1.1,<2"
+seaborn = ">=0.13,<1"
+pyyaml = ">=6,<7"
+umi_tools = ">=1.1.6,<2"
+cospar = ">=0.5,<1"
+scanpy = ">=1.12,<2"
+biopython = ">=1.87,<2"
+toolz = ">=1,<2"
+tqdm = ">=4.66,<5"
+perl = "*"
+r-base = "4.5.*"
+r-optparse = "*"
+r-ggplot2 = "*"
+r-scales = "*"
+py-opencv = "*"
+tifffile = "*"
+imagecodecs = "*"
+jupyterlab = "4.*"
+ipykernel = "*"
+pytest = "*"
+ruff = "*"
+pip = "*"
+cxx-compiler = "*"
+
+[pypi-dependencies]
+spatio-darlin = { path = ".", editable = true }
+cutadapt = ">=5.2,<6"
+dnaio = ">=1.2.5,<2"
+darlin-core = { git = "https://github.com/JarningGau/darlin-core", rev = "a07eaf16b1a916b6d6be936237438b32a51e0a20" }
+mosaiclineage = { git = "https://github.com/ShouWenWang-Lab/MosaicLineage", rev = "7660afbd10c4cb31cbe973c918f3b7dac35a9b75" }

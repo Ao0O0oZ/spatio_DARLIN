@@ -1,206 +1,161 @@
-# Spatio_DARLIN
+# Spatio-DARLIN
 
-This is a Snakemake pipeline for automated preprocessing of spatial lineage tracing data from Spatio_DARLIN. 
-Supported platforms: 
-- [BMKMANU S3000](http://www.biomarker.com.cn/zhizao/s3000) 
+Identify spatial lineage clones from BMKMANU S3000 slides. The workflow pairs lineage reads with spatial barcodes, corrects sequencing errors, calls alleles and assigns joint clones across CA, RA and TA.
 
-The preprocessing pipeline includes:
-- Lineage barcode identification and quality control
-- Spatial barcode parsing
-- Allele annotation ([darlin-core](https://github.com/JarningGau/darlin-core))
-- Grouping spots into segmented cells
-- Generating final clone-by-spots and clone-by-cells matrices
+For each slide, provide paired FASTQ files, chip coordinates, an H&E image, cell segmentation and the matching RNA expression matrix. The final file, `results/<sample>/<sample>.h5ad`, contains the RNA cells, their lineage calls and the H&E image.
 
 ## Workflow
 
-![](figures/workflow_BMKS3000.png)
+![Read structure, lineage barcode correction and spatial aggregation for BMKMANU S3000](figures/workflow_BMKS3000.png)
 
-## Requirements
-
-- **Conda**
-- **BSTMatrix** (quantification pipeline for BMKMANU S3000; separate conda env named `BST-env`)
-- **[darlin-core](https://github.com/JarningGau/darlin-core)** (GitHub only; installed via pip)
+The diagram shows the CA read structure and the preprocessing steps shared by CA, RA and TA. For the cell aggregation step, this workflow uses the spot-to-cell assignments from the matching RNA experiment.
 
 ## Installation
 
-### 1. Install BSTMatrix
+Run the following commands from the repository root on Linux x86-64. Pixi installs the Python package in editable mode and provides the Perl, R and Python dependencies used by BSTMatrix.
 
 ```bash
-cd /path/to/tools
-wget http://www.bmkmanu.com/wp-content/uploads/2025/09/BSTMatrix_v2.4.f.4_release_20250902.zip -O BSTMatrix.zip
-unzip BSTMatrix.zip
-cd BSTMatrix
-conda env create -n BST-env -f environment.yaml
-export PATH=/path/to/tools/BSTMatrix:$PATH
+pixi install --locked
+pixi run spatio-darlin --help
 ```
 
-### 2. Install spatio_darlin
+To use Conda instead, create the environment and install the package from this checkout.
 
 ```bash
-git clone https://github.com/JarningGau/spatio_DARLIN --depth=1
-cd spatio_DARLIN
-kernel_name='spatio_darlin'
-conda create -n $kernel_name python=3.9 --yes
-conda activate $kernel_name
-conda install snakemake=7.24.0 cutadapt umi_tools --yes
-pip install papermill ipykernel matplotlib tqdm numpy
-pip install "git+https://github.com/JarningGau/darlin-core.git@1.1.0"
-pip install -e .
+conda env create -f environment.yml
+conda activate spatio-darlin
+python -m pip install -e .
+spatio-darlin --help
 ```
 
-### 3. Verify installation
+With Conda active, omit `pixi run` from subsequent commands.
+
+### Install local resources
+
+On a fresh checkout, import [BSTMatrix v2.4.f.4](vendor/BSTMatrix/README.md) and the three allele banks from their unpacked directories. This copies the required runtime files into `vendor/BSTMatrix/` and the reference tables into `resources/allele_bank/`. The original files stay in place. Git excludes these third-party resources.
 
 ```bash
-conda run -n $kernel_name bash bin/verify_environment.sh
+pixi run python scripts/import_resources.py \
+    --bstmatrix /path/to/BSTMatrix_v2.4.f.4_release_20250902 \
+    --allele-bank /path/to/allele_bank
 ```
 
-On success the script prints `Analysis environment is ready!`
+## Input data
 
-### Legacy MATLAB workflow (unmaintained)
-
-The pre-1.0 MATLAB allele-calling path is deprecated and lives under [legacy/matlab/](legacy/matlab/). It requires MATLAB and [Custom_CARLIN](https://github.com/ShouWenWang-Lab/Custom_CARLIN). See [legacy/matlab/README.md](legacy/matlab/README.md).
-
-## Usage
-
-### Quick Start (Run Test)
-
-To test the pipeline with example data:
-
-```bash
-conda activate $kernel_name
-cd test
-bash download_bmk.sh
-```
-
-This will download the test data. After downloading, run the test pipeline:
-
-```bash
-cd test_BMKS3000
-bash test_bmk.sh
-```
-
-### Input Data Structure
-
-The pipeline expects the following input data structure:
-
-```
-data/BMKS3000/
-├── fastq/                    # Sequencing reads
-│   ├── <sample>_<locus>_R1.fastq.gz
-│   └── <sample>_<locus>_R2.fastq.gz
-├── images/                   # Image files for BSTMatrix pipeline
-│   ├── <sample>-FL.tif       # ssDNA, not neccessary when segmentation res-lts are provided.
-│   ├── <sample>-HE.tif       # HE
-│   └── <sample>-HE.txt       # Encoding positions of spatial barcodes
-└── segmentation/             # Cell segmentation results from BSTMatrix
-    └── <sample>/
-        ├── all_barcode_num.txt      # Spots -> cellbin relationship, obtained when perform spatial mRNA-seq data preprocessing.
-        └── barcodes_pos.tsv.gz      # Spatial barcode positions
-```
-
-**Input file descriptions:**
-- **FASTQ files**: Paired-end sequencing reads. Naming convention: `<sample>_<locus>_R1.fastq.gz` and `<sample>_<locus>_R2.fastq.gz`, where `<locus>` can be `CA`, `RA`, or `TA`.
-- **Image files**: Required for BSTMatrix pipeline
-  - `<sample>-FL.tif`: Fluorescence image (ssDNA)
-  - `<sample>-HE.tif`: H&E stained image
-  - `<sample>-HE.txt`: Fluorescence decoding file (for spatial coordinates assignment)
-- **Segmentation files**: Generated from BSTMatrix on mRNA data
-  - `all_barcode_num.txt`: Maps spots to cell bins
-  - `barcodes_pos.tsv.gz`: Spatial coordinates of cellbin
-
-### Configuration Files
-
-Each analysis requires a YAML configuration file. The test directory contains example configs:
-
-```
-test_BMKS3000/
-├── config-CA.yaml    # Configuration for CA locus
-├── config-RA.yaml    # Configuration for RA locus
-└── config-TA.yaml    # Configuration for TA locus
-```
-
-### Configuration File Example
-
-Below is an example configuration file with explanations:
-
-```yaml
-# Sample list to process
-SampleList: ['L0927_Brain']
-# Template type: 'Tigre_2022_v2' (TA), 'Rosa_v2' (RA), or 'cCARLIN' (CA)
-template: 'cCARLIN'
-# Directory paths (relative to the config file location)
-raw_fastq_dir: '../data/BMKS3000/fastq'
-image_dir: '../data/BMKS3000/images'
-segmentation_dir: '../data/BMKS3000/segmentation'
-outdir: 'CA'
-# Cutadapt parameters
-cutadapt:
-  base_quality_cutoff: 10
-  threads: 8
-# BSTMatrix parameters
-BSTMatrix:
-  threads: 8
-# QC parameters
-QC:
-  ## Step1. Correct sequencing error (errorous nucleotides)
-  LB_error_rate: 0.02
-  ## Step2. Remove amplification artifacts (chimeric molecules)
-  major_fraction_threshold_molecule: 0.8
-  ## Step3. Remove capture-oligo carryover artifacts (fake spots)
-  ## (SR) spots with k = reads/UMIs >= this value
-  slope_cutoff: 10
-  ## (SR+UR+LR) molecules with supported reads >= this value
-  reads_cutoff: 10
-```
-
-### Output Files
-
-After a successful run with the bundled test configs (each sets `outdir` to the locus name), the workspace will resemble:
+The tutorial uses the following files for `L0927_Brain`. Set the sample name, loci and directories in [config.yaml](config.yaml). Relative paths start at the configuration file.
 
 ```text
-test_BMKS3000/
-├── CA/              # CA locus outputs (outdir: CA)
-│   ├── BST_config/
-│   ├── BST_output/
-│   ├── cutadapt/
-│   └── outs/
-├── RA/              # RA locus outputs
-├── TA/              # TA locus outputs
-└── config-*.yaml    # Input configs (CA/RA/TA)
+data/
+├── lineage/
+│   ├── L0927_Brain_CA_R1.fastq.gz
+│   ├── L0927_Brain_CA_R2.fastq.gz
+│   ├── L0927_Brain_RA_R1.fastq.gz
+│   ├── L0927_Brain_RA_R2.fastq.gz
+│   ├── L0927_Brain_TA_R1.fastq.gz
+│   └── L0927_Brain_TA_R2.fastq.gz
+├── images/
+│   ├── L0927_Brain-HE.txt
+│   ├── L0927_Brain-HE.tif
+│   └── L0927_Brain-FL.tif
+└── segmentation/cell/L0927_Brain/
+    ├── all_barcode_num.txt
+    └── barcodes_pos.tsv.gz
+rna/L0927_Brain/
+├── matrix.mtx.gz
+├── features.tsv.gz
+├── barcodes.tsv.gz
+└── metadata.tsv.gz
 ```
 
-The final results live under each `outdir`, e.g. `test_BMKS3000/CA/outs/`:
+| Input | Format and purpose |
+| --- | --- |
+| Paired reads | One `<sample>_<locus>_R1.fastq.gz` and `_R2.fastq.gz` pair per locus. Both mates can also use `.fq.gz`. R1 carries the spatial barcode and UMI. R2 contains the DARLIN sequence. |
+| Slide files | `-HE.txt` maps barcodes to positions. `-HE.tif` supplies the H&E image. The fluorescence image `-FL.tif` is optional with H&E and existing segmentation. |
+| Segmentation | `all_barcode_num.txt` contains tab-separated spot and cell IDs without a header. `barcodes_pos.tsv.gz` contains the matching cell positions. Set `matrix.cellbin` to `false` to export spatial matrices alone. |
+| RNA expression | A 10x gene expression matrix per slide, with optional cell annotations in `metadata.tsv.gz`. Alternatively supply `rna/<sample>.h5ad`. Cell IDs must match segmentation labels, optionally prefixed with `<sample>_`. |
+| Allele banks | The importer places `allele_bank_Gr_<locus>.csv.gz` in `resources/allele_bank/`. Each table supplies `allele`, `normalized_count` and `sample_count`. |
 
-```text
-test_BMKS3000/CA/outs/
-└── L0927_Brain_CA/
-    ├── all.done
-    ├── cellbin/        # Cell-bin level matrices
-    ├── level_1         # spots-bin, level 1 matrices (3μm)
-    ├── ...
-    └── level_18        # spots-bin, level 18 matrices (99μm)
-```
+See the [input guide](docs/input.md#rna-expression) for Seurat conversion and RNA file formats. Set `output.export_anndata: false` to run lineage analysis without RNA expression.
 
-| Level           | 18   | 9    | 7    | 6    | 5    | 4    | 3    | 2    | 1    |
-| --------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| Resolution (μm) | 99   | 48   | 37   | 31   | 25   | 20   | 14   | 8    | 3    |
-
-### Running the Pipeline
-
-To run the pipeline with your own data:
-
-1. Create a configuration file following the example above
-2. Ensure your input data follows the expected structure
-3. Run Snakemake:
+## Analyze a slide
 
 ```bash
-conda activate spatio_darlin
-snakemake --snakefile snakefiles/BMKS3000.smk --configfile <your_config.yaml> -c <cores> --use-conda
+pixi run spatio-darlin run --config config.yaml
 ```
 
-Replace `<your_config.yaml>` with the path to your configuration file and `<cores>` with the number of CPU cores to use.
+The command processes one locus at a time, then integrates the retained alleles and exports one AnnData file per slide. It reruns the selected stages. Use a separate output directory when comparing parameter sets.
 
-## Additional Resources
+| Stage | Reads | Produces |
+| --- | --- | --- |
+| `preprocess` | FASTQ pairs | Trimmed pairs and spatial barcode–UMI assignments |
+| `barcode-qc` | Trimmed R2 and read indices | Corrected molecules, annotated sequences and QC plots |
+| `matrix` | Corrected molecules and slide data | Spatial matrices and cell matrices |
+| `clone-qc` | Cell matrices, annotations and allele banks | Per-locus cell and allele tables |
+| `integrate` | Per-locus clone tables | Joint assignments and clone sizes |
+| `export` | RNA expression, segmentation coordinates, H&E and clone calls | Spatial AnnData with one row per RNA cell |
 
-- [Changelog](doc/CHANGELOG.md)
-- Upstream analysis of BMKMANU S3000 spatial transcriptomics data: [doc/BMKS3000_upstream.md](doc/BMKS3000_upstream.md)
+To update clone calls and the final AnnData after changing the allele frequency cutoff, run the downstream stages.
+
+```bash
+pixi run spatio-darlin clone-qc --config config.yaml
+pixi run spatio-darlin integrate --config config.yaml
+pixi run spatio-darlin export --config config.yaml
+```
+
+To inspect one locus, select a configured sample and locus. A run restricted with `--locus` stops before integration.
+
+```bash
+pixi run spatio-darlin run --sample L0927_Brain --locus CA
+```
+
+## Spatial RNA and lineage data
+
+The L0927_Brain file contains 64,948 RNA cells and 25,539 genes. Of these cells, 31,806 have a joint clone assignment. The two additional assignments in `clones/joint/cells.tsv` have no corresponding RNA cell.
+
+```python
+import scanpy as sc
+
+adata = sc.read_h5ad("results/L0927_Brain/L0927_Brain.h5ad")
+fields = ["CA_barcode", "RA_barcode", "TA_barcode", "clone_allele", "clone_id"]
+print(adata.obs.loc[adata.obs.clone_id.notna(), fields].head())
+```
+
+Coordinates in `obsm["spatial"]` are in µm. The default calibration is 1 µm per pixel. L0927_Brain uses 0.34 µm per pixel (11.9 µm over 35 pixels). Both H&E resolutions and their scale factors are stored in `uns["spatial"]`. See the [AnnData fields and Squidpy example](docs/output.md#spatial-anndata).
+
+## Tutorials
+
+Launch `pixi run jupyter lab` and choose the Python kernel from this environment.
+
+1. [Barcode QC](tutorials/01_barcode_qc.ipynb) compares trimmed read lengths, barcode dominance and reads per UMI across CA, RA and TA.
+2. [Clone identification](tutorials/02_clone_identification.ipynb) shows the filtering decisions at each locus and follows a joint clone back to its member cells. It also exports the RNA object and overlays the three loci on H&E.
+
+For the L0927_Brain reference run, 39,022 retained cell–allele observations represent 31,808 distinct cells in 13,599 joint clones. Use [the output guide](docs/output.md) to choose the table appropriate to your analysis.
+
+## Reuse completed matrices
+
+The second tutorial and the downstream commands need only the cell matrices, sequence annotations and allele banks. To repeat the cell aggregation alone, use the original level 1 matrix and the matching cell map.
+
+```python
+from spatio_darlin import load_config
+from spatio_darlin.config import work_dir
+from spatio_darlin.matrix import export_matrices
+
+config = load_config()
+sample = config["samples"][0]
+for locus in config["loci"]:
+    bst = work_dir(config, sample, locus) / "bstmatrix"
+    export_matrices(config, sample, locus, bst)
+```
+
+This also refreshes the selected spatial levels. Use it after all requested level matrices have been written and before cleaning up the work directory.
+
+## Reference
+
+- [Input files](docs/input.md)
+- [Configuration and thresholds](docs/configuration.md)
+- [Methods and reference results](docs/methods.md)
+- [Output tables and matrices](docs/output.md)
+
+The analysis uses [darlin-core](https://github.com/JarningGau/darlin-core) for allele annotation and [MosaicLineage](https://github.com/ShouWenWang-Lab/MosaicLineage) for joint clone assignment. See the [Spatio-DARLIN paper](https://www.nature.com/articles/s41592-026-03151-5) for experimental details.
+
+Run `pixi run test` for the small regression tests and `pixi run lint` for code checks. The tests run without the slide data.

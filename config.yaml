@@ -1,0 +1,65 @@
+# One sample per slide. FASTQ names use <sample>_<locus>_R[12].
+samples: [L0927_Brain]
+loci: [CA, RA, TA]
+
+# Relative paths start in the directory containing this file.
+paths:
+  fastq: data/lineage
+  images: data/images
+  rna: rna                  # <sample>.h5ad or <sample>/ with a 10x RNA matrix
+  segmentation: data/segmentation/cell
+  allele_bank: resources/allele_bank
+  bstmatrix: vendor/BSTMatrix
+  output: results
+
+cutadapt:
+  threads: 8
+  primer_length: 15       # Bases adjacent to the insert at each end
+  quality_cutoff: 10      # Phred cutoff for 3' trimming
+  min_read_length: 10     # Minimum retained length in bases for each mate
+  error_rate: 0           # Fraction of errors allowed in each primer match
+
+bstmatrix:
+  threads: 24
+  barcode_type: V2
+  umi_previews: false           # Four full-slide UMI overlays in the work directory
+  detect_internal_background: false
+  grayscale_threshold: 200     # H&E tissue detection
+  fluorescence_channel: 2      # Zero-based channel when using fluorescence
+  fluorescence_threshold: 15
+
+barcode_qc:
+  min_reads_per_molecule: 2              # Before correcting lineage barcodes
+  error_rate: 0.02                       # Edit distance scaled by barcode length
+  min_dominant_fraction: 0.8             # Read share within a spot and UMI
+  min_reads_per_umi_ratio: 10            # Total reads / unique UMIs in a spot
+  min_reads_per_corrected_molecule: 10   # After correction and dominance filtering
+
+allele:
+  min_sequence_length: 20   # Shortest barcode to annotate, in bases
+
+matrix:
+  levels: [1, 2, 3, 4, 5, 6, 7, 9, 18]  # Spatial matrices to export
+  cellbin: true                          # Use existing cell segmentation
+
+clone_qc:
+  allele_frequency_cutoff: 1.0e-5  # Exclusive upper bound in the allele bank
+
+integration:
+  max_sample_count: 3      # Inclusive bank sample count
+  allele_count_cutoff: 4   # Keep joint clones below this allele count
+  iterations: 1            # Additional rounds retry rejected assignments
+
+spatial:
+  um_per_pixel: 1.0         # Micrometers per original H&E pixel for unlisted slides
+  sample_um_per_pixel:
+    L0927_Brain: 0.34       # 11.9 µm / 35 pixels
+  hires_max_size: 4000      # Longest embedded H&E edge in pixels, null for full resolution
+  lowres_max_size: 1000
+  marker_diameter_px: 35    # Display diameter in original pixels, independent of calibration
+
+output:
+  export_anndata: true     # Include RNA, lineage calls and H&E after joint integration
+  keep_intermediate: true  # Retain trimmed reads and BSTMatrix work files
+  save_figures: true
+  figure_format: pdf

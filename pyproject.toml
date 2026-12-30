@@ -1,17 +1,22 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatio-darlin"
-version = "1.0.0"
-description = "DARLIN snakemake pipeline for spatial lineage tracing"
+version = "2.0.0"
+description = "Spatial lineage tracing with DARLIN on BMKMANU S3000 slides"
 readme = "README.md"
 license = "MIT"
-authors = [
-    {name = "Jarning Gau", email = "gaojianing@westlake.edu.cn"},
-]
-requires-python = ">=3.8"
+authors = [{name = "Jarning Gau", email = "gaojianing@westlake.edu.cn"}]
+requires-python = ">=3.12"
+
+[project.scripts]
+spatio-darlin = "spatio_darlin.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["."]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["vendor"]
