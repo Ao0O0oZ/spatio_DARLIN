@@ -6,7 +6,7 @@ loci: [CA, RA, TA]
 paths:
   fastq: data/lineage
   images: data/images
-  rna: rna                  # <sample>.h5ad or <sample>/ with a 10x RNA matrix
+  rna: data/mRNA/processed  # <sample>.h5ad or <sample>/ with a 10x RNA matrix
   segmentation: data/segmentation/cell
   allele_bank: resources/allele_bank
   bstmatrix: vendor/BSTMatrix

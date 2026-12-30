@@ -9,7 +9,7 @@ Edit [config.yaml](../config.yaml) once for all loci. The command line and tutor
 | `samples` | `[L0927_Brain]` | Slide identifiers used in filenames. List multiple slides to process them independently. |
 | `loci` | `[CA, RA, TA]` | Arrays to process, in the order used to build joint labels. The three references are Col1a1, Rosa and Tigre. |
 | `paths.fastq` | `data/lineage` | Paired reads. |
-| `paths.rna` | `rna` | Parent of RNA matrix directories or per-slide H5AD files. |
+| `paths.rna` | `data/mRNA/processed` | Parent of RNA matrix directories or per-slide H5AD files. |
 | `paths.images` | `data/images` | Image and chip decoding table. |
 | `paths.segmentation` | `data/segmentation/cell` | Parent of the per-sample segmentation directories. |
 | `paths.allele_bank` | `resources/allele_bank` | Reference frequencies for each locus. |

@@ -1,6 +1,6 @@
 # Input files
 
-The default layout for the tutorial is shown below. To use another layout, edit the directory fields in [config.yaml](../config.yaml). The FASTQ, image and segmentation directories are independent.
+The default layout for the tutorial is shown below. To use another layout, edit the directory fields in [config.yaml](../config.yaml). If you already have an S3000 directory with this layout, link it to the repository as `data` with `ln -s /path/to/S3000 data`.
 
 ```text
 data/
@@ -15,6 +15,11 @@ data/
 │   ├── L0927_Brain-HE.txt
 │   ├── L0927_Brain-HE.tif
 │   └── L0927_Brain-FL.tif
+├── mRNA/processed/L0927_Brain/
+│   ├── matrix.mtx.gz
+│   ├── features.tsv.gz
+│   ├── barcodes.tsv.gz
+│   └── metadata.tsv.gz
 └── segmentation/cell/L0927_Brain/
     ├── all_barcode_num.txt
     └── barcodes_pos.tsv.gz
@@ -34,7 +39,7 @@ Use simple sample names and paths. The vendor tools pass absolute paths to shell
 
 ## RNA expression
 
-Place one slide in `paths.rna`. The exporter first looks for `<sample>.h5ad`, with cells as rows and genes as columns. It keeps the expression matrix and existing annotations and sets the spatial fields from the matching segmentation and image. Use the original RNA object as input, before adding DARLIN columns.
+Store RNA inputs under `paths.rna` (default `data/mRNA/processed/`). The exporter first looks for `<sample>.h5ad`, with cells as rows and genes as columns. It keeps the expression matrix and existing annotations and sets the spatial fields from the matching segmentation and image. Use the original RNA object as input, before adding DARLIN columns.
 
 Alternatively provide a 10x v3 directory at `<sample>/` containing the following files.
 
@@ -50,7 +55,7 @@ Each RNA label must match one segmentation label in `barcodes_pos.tsv.gz`. A sam
 The L0927_Brain example starts from a Seurat v5 object with a single counts layer in the active Spatial assay. Run this one-time conversion in an R environment with SeuratObject, Matrix and qs installed. It writes counts and cell metadata and uses the feature names as both gene IDs and names.
 
 ```bash
-Rscript scripts/export_seurat_counts.R /path/to/L0927_Brain.Seurat5.4.qs rna/L0927_Brain
+Rscript scripts/export_seurat_counts.R /path/to/L0927_Brain.Seurat5.4.qs data/mRNA/processed/L0927_Brain
 ```
 
 ## Allele banks

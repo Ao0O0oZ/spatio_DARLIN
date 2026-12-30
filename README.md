@@ -42,7 +42,7 @@ pixi run python scripts/import_resources.py \
 
 ## Input data
 
-The tutorial uses the following files for `L0927_Brain`. Set the sample name, loci and directories in [config.yaml](config.yaml). Relative paths start at the configuration file.
+The tutorial uses the S3000 directory as `data/`. The example below shows the files for `L0927_Brain`. Set the sample name, loci and directories in [config.yaml](config.yaml). Relative paths start at the configuration file.
 
 ```text
 data/
@@ -57,14 +57,14 @@ data/
 │   ├── L0927_Brain-HE.txt
 │   ├── L0927_Brain-HE.tif
 │   └── L0927_Brain-FL.tif
+├── mRNA/processed/L0927_Brain/
+│   ├── matrix.mtx.gz
+│   ├── features.tsv.gz
+│   ├── barcodes.tsv.gz
+│   └── metadata.tsv.gz
 └── segmentation/cell/L0927_Brain/
     ├── all_barcode_num.txt
     └── barcodes_pos.tsv.gz
-rna/L0927_Brain/
-├── matrix.mtx.gz
-├── features.tsv.gz
-├── barcodes.tsv.gz
-└── metadata.tsv.gz
 ```
 
 | Input | Format and purpose |
@@ -72,7 +72,7 @@ rna/L0927_Brain/
 | Paired reads | One `<sample>_<locus>_R1.fastq.gz` and `_R2.fastq.gz` pair per locus. Both mates can also use `.fq.gz`. R1 carries the spatial barcode and UMI. R2 contains the DARLIN sequence. |
 | Slide files | `-HE.txt` maps barcodes to positions. `-HE.tif` supplies the H&E image. The fluorescence image `-FL.tif` is optional with H&E and existing segmentation. |
 | Segmentation | `all_barcode_num.txt` contains tab-separated spot and cell IDs without a header. `barcodes_pos.tsv.gz` contains the matching cell positions. Set `matrix.cellbin` to `false` to export spatial matrices alone. |
-| RNA expression | A 10x gene expression matrix per slide, with optional cell annotations in `metadata.tsv.gz`. Alternatively supply `rna/<sample>.h5ad`. Cell IDs must match segmentation labels, optionally prefixed with `<sample>_`. |
+| RNA expression | A 10x gene expression matrix per slide, with optional cell annotations in `metadata.tsv.gz`. Alternatively supply `data/mRNA/processed/<sample>.h5ad`. Cell IDs must match segmentation labels, optionally prefixed with `<sample>_`. |
 | Allele banks | The importer places `allele_bank_Gr_<locus>.csv.gz` in `resources/allele_bank/`. Each table supplies `allele`, `normalized_count` and `sample_count`. |
 
 See the [input guide](docs/input.md#rna-expression) for Seurat conversion and RNA file formats. Set `output.export_anndata: false` to run lineage analysis without RNA expression.
