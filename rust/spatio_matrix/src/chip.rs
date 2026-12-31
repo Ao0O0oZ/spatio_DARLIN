@@ -19,11 +19,14 @@ struct Optical {
 }
 fn reference(path: &Path) -> Result<Vec<Optical>> {
     let mut table: Vec<_> = (0..4096).map(|_| Optical::default()).collect();
+    let mut seen = [false; 385];
     for line in fs::read_to_string(path)?.lines().skip(1) {
         let fields: Vec<_> = line.split_whitespace().collect();
         ensure!(fields.len() == 14, "bad optical index row");
         let id = fields[0].parse::<usize>()?;
         ensure!(id > 0 && id <= 384, "invalid V2 index");
+        ensure!(!seen[id], "duplicate V2 index {id}");
+        seen[id] = true;
         let mut code = 0;
         for j in 2..8 {
             let v = match (fields[j], fields[j + 6]) {
@@ -50,6 +53,42 @@ fn reference(path: &Path) -> Result<Vec<Optical>> {
         "incomplete V2 optical reference"
     );
     Ok(table)
+}
+
+pub fn check_index(path: &Path) -> Result<()> {
+    reference(path).map(drop)
+}
+
+fn check_signal(line: &str, spot: usize) -> Result<()> {
+    ensure!(
+        line.len() == 18 && line.bytes().all(|b| matches!(b, b'0'..=b'3')),
+        "invalid HE.txt at spot {spot}"
+    );
+    Ok(())
+}
+
+/// Preview the first signals without unpacking the slide.
+pub fn check_chip(path: &Path, limit: usize) -> Result<()> {
+    use std::io::{BufRead, BufReader, Read};
+    let file = File::open(path)?;
+    let input: Box<dyn Read> = if path.extension().is_some_and(|e| e == "gz") {
+        Box::new(flate2::read::MultiGzDecoder::new(file))
+    } else {
+        Box::new(file)
+    };
+    let mut reader = BufReader::new(input);
+    let mut buffer = String::new();
+    let mut count = 0;
+    while count < limit && reader.read_line(&mut buffer)? > 0 {
+        let line = buffer.trim();
+        if !line.is_empty() && !line.starts_with('#') {
+            check_signal(line, count)?;
+            count += 1;
+        }
+        buffer.clear();
+    }
+    ensure!(count > 0, "empty HE.txt");
+    Ok(())
 }
 
 #[derive(Default)]
@@ -325,11 +364,7 @@ fn signals(path: &Path) -> Result<(Vec<Code>, RepeatedSignals)> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        ensure!(
-            line.len() == 18 && line.bytes().all(|b| matches!(b, b'0'..=b'3')),
-            "invalid HE.txt at spot {}",
-            codes.len()
-        );
+        check_signal(line, codes.len())?;
         let mut code = [0; 3];
         for (j, b) in line.bytes().enumerate() {
             code[j / 6] = 4 * code[j / 6] + (b - b'0') as usize;

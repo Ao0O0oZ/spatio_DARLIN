@@ -8,17 +8,24 @@ from .config import sample_dir
 from .slide import slide_file
 
 
+def rna_source(directory, sample):
+    """Select the same input for validation and export."""
+    path = directory / f"{sample}.h5ad"
+    if path.is_file():
+        return path
+    folder = directory / sample
+    if not (folder / "matrix.mtx.gz").exists() and (folder / "cell_split/mtx").is_dir():
+        return folder / "cell_split/mtx"
+    return folder
+
+
 def read_rna(directory, sample):
     """Preserve RNA cell order and annotations from AnnData or a 10x directory."""
     import scanpy as sc
 
-    path = directory / f"{sample}.h5ad"
-    if path.exists():
-        return sc.read_h5ad(path)
-
-    folder = directory / sample
-    if not (folder / "matrix.mtx.gz").exists() and (folder / "cell_split/mtx").is_dir():
-        folder = folder / "cell_split/mtx"
+    folder = rna_source(directory, sample)
+    if folder.is_file():
+        return sc.read_h5ad(folder)
     adata = sc.read_10x_mtx(folder)
     metadata = folder / "metadata.tsv.gz"
     if metadata.exists():

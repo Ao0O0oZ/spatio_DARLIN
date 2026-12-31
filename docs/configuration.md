@@ -16,6 +16,33 @@ Edit [config.yaml](../config.yaml) once for all loci. The command line and tutor
 | `paths.barcode_reference` | `resources/barcode` | Directory with the S3000 V2 FASTA, 8-mer table and optical index. |
 | `paths.output` | `results` | Parent directory for all sample results. |
 
+All required paths must be explicit. Relative paths start at the directory containing the YAML file. For an external configuration, point `paths.barcode_reference` and `paths.allele_bank` to the actual reference directories when the selected stages use them. The loader never substitutes another directory.
+
+## Check inputs before a run
+
+```bash
+pixi run spatio-darlin check --config config.yaml
+pixi run spatio-darlin check --config config.yaml --sample L0927_Brain --locus CA
+```
+
+`check` validates the same inputs as `run` with the same sample and locus selection. It creates no analysis files. Every analysis command checks the selected samples before saving the configuration or starting the first stage. Errors go to standard error and stop the command with a nonzero status. Correct YAML errors first, then repeat the check for file errors.
+
+- Configuration checks cover duplicate keys, unknown fields, required settings, types, ranges, V2 support, sample names and loci. The nearest existing parent of the output directory must be writable.
+- The checker parses the small V2 reference tables once per command. For each selected library it samples the first 32 FASTQ pairs, checking identifiers, sequence characters and quality lengths.
+- Chip tables, segmentation maps, coordinates, allele banks and Matrix Market files are checked using at most 32 data records each. The checker reads TIFF headers and H5AD structure without loading image pixels or expression values.
+- This quick check can miss corruption after the preview, incorrect totals and mismatched cell IDs across files. A single-locus run skips integration and export. Spot-only runs omit checks for segmentation, allele banks and RNA.
+- Individual stage commands check their own input tables, including outputs from earlier stages. They do not require unrelated raw files.
+
+For Python or notebook use, call `preflight` explicitly after loading settings and before writing outputs.
+
+```python
+from spatio_darlin import load_config
+from spatio_darlin.preflight import preflight
+
+config = load_config("config.yaml")
+preflight(config)
+```
+
 ## Primer trimming and spatial decoding
 
 | Key | Default | Meaning |

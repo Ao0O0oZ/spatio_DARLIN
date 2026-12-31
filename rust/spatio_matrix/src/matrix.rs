@@ -41,18 +41,7 @@ fn aggregate(spots: &Counts, map: &Path) -> Result<(Vec<String>, Counts)> {
     let mut file = BufReader::new(File::open(map)?);
     let mut line = String::new();
     while file.read_line(&mut line)? > 0 {
-        let (spot, cell) = line
-            .trim_end()
-            .split_once('\t')
-            .ok_or_else(|| anyhow::anyhow!("expected spot and cell"))?;
-        let id: u32 = spot
-            .strip_prefix("L1_")
-            .ok_or_else(|| anyhow::anyhow!("invalid Level 1 spot {spot}"))?
-            .parse()?;
-        ensure!(
-            (id as usize) < SIZE && !cell.is_empty() && !cell.contains('\t'),
-            "invalid segmentation row {line}"
-        );
+        let (id, cell) = parse_membership(&line)?;
         let col = if let Some(&col) = ids.get(cell) {
             col
         } else {
@@ -70,6 +59,32 @@ fn aggregate(spots: &Counts, map: &Path) -> Result<(Vec<String>, Counts)> {
     }
     ensure!(!names.is_empty(), "empty segmentation");
     Ok((names, counts))
+}
+
+fn parse_membership(line: &str) -> Result<(u32, &str)> {
+    let (spot, cell) = line
+        .trim_end()
+        .split_once('\t')
+        .ok_or_else(|| anyhow::anyhow!("expected spot and cell"))?;
+    let id: u32 = spot
+        .strip_prefix("L1_")
+        .ok_or_else(|| anyhow::anyhow!("invalid Level 1 spot {spot}"))?
+        .parse()?;
+    ensure!(
+        (id as usize) < SIZE && !cell.is_empty() && !cell.contains('\t'),
+        "invalid segmentation row {line}"
+    );
+    Ok((id, cell))
+}
+
+pub fn check_segmentation(map: &Path, limit: usize) -> Result<()> {
+    let mut count = 0;
+    for line in BufReader::new(File::open(map)?).lines().take(limit) {
+        parse_membership(&line?)?;
+        count += 1;
+    }
+    ensure!(count > 0, "empty segmentation");
+    Ok(())
 }
 
 pub fn build(

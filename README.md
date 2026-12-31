@@ -79,6 +79,14 @@ See the [input guide](docs/input.md#rna-expression) for Seurat conversion and RN
 
 ## Analyze a slide
 
+Use `check` to [validate configuration and inputs](docs/configuration.md#check-inputs-before-a-run) without creating analysis files. The same checks run automatically before analysis. Provide explicit reference paths relative to the YAML file or use absolute paths.
+
+```bash
+pixi run spatio-darlin check --config config.yaml
+```
+
+Start the analysis with the same configuration.
+
 ```bash
 pixi run spatio-darlin run --config config.yaml
 ```

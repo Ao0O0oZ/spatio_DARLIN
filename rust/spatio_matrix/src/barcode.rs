@@ -70,7 +70,10 @@ impl Decoder {
         let fasta = fs::read_to_string(dir.join("BCV2ABbcs.fa"))?;
         let mut lines = fasta.lines();
         while let Some(header) = lines.next() {
-            let i = id(header.trim_start_matches('>'))?;
+            let i = id(header
+                .strip_prefix('>')
+                .ok_or_else(|| anyhow::anyhow!("invalid FASTA header"))?)?;
+            ensure!(d.seq[i].is_empty(), "duplicate V2 sequence {header}");
             let raw = lines.next().unwrap_or_default();
             let s = raw.trim_start_matches('N').as_bytes();
             let len = if i < 768 {
@@ -105,12 +108,14 @@ impl Decoder {
                 }
                 let i = id(label)?;
                 ensure!(
-                    pos > START[i / 768] && pos + 7 <= START[i / 768] + d.seq[i].len(),
+                    pos > START[i / 768] && pos <= START[i / 768] + d.seq[i].len() - 7,
                     "bad seed position"
                 );
                 d.seeds[k].push((i, pos - 1 - START[i / 768]));
             }
+            ensure!(f.next().is_none(), "unexpected columns in V2 seed table");
         }
+        ensure!(d.seeds.iter().any(|v| !v.is_empty()), "empty V2 seed table");
         Ok(d)
     }
     fn first(&self, i: usize, start: i32) -> Option<usize> {

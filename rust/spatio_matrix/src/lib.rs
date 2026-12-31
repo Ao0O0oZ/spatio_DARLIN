@@ -55,11 +55,35 @@ fn matrices(
 
 #[pymodule]
 fn _spatio_matrix(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(check_decoder, module)?)?;
+    module.add_function(wrap_pyfunction!(check_index, module)?)?;
+    module.add_function(wrap_pyfunction!(check_chip, module)?)?;
+    module.add_function(wrap_pyfunction!(check_segmentation, module)?)?;
     module.add_function(wrap_pyfunction!(count_reads, module)?)?;
     module.add_function(wrap_pyfunction!(locate, module)?)?;
     module.add_function(wrap_pyfunction!(geometry_files, module)?)?;
     module.add_function(wrap_pyfunction!(matrices, module)?)?;
     Ok(())
+}
+
+#[pyfunction]
+fn check_decoder(py: Python<'_>, directory: PathBuf) -> PyResult<()> {
+    run(py, || barcode::Decoder::load(&directory).map(drop))
+}
+
+#[pyfunction]
+fn check_index(py: Python<'_>, path: PathBuf) -> PyResult<()> {
+    run(py, || chip::check_index(&path))
+}
+
+#[pyfunction]
+fn check_chip(py: Python<'_>, path: PathBuf, limit: usize) -> PyResult<()> {
+    run(py, || chip::check_chip(&path, limit))
+}
+
+#[pyfunction]
+fn check_segmentation(py: Python<'_>, path: PathBuf, limit: usize) -> PyResult<()> {
+    run(py, || matrix::check_segmentation(&path, limit))
 }
 
 #[pyfunction]

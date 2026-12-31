@@ -28,11 +28,13 @@ def reference(config):
 def check_read_references(config):
     """Check the read decoder inputs before running both trimming passes."""
     directory = reference(config)
-    for name in ("BCV2ABbcs.fa", "BCV2AB.Sk8.kmerfile"):
-        if not (directory / name).is_file():
-            raise FileNotFoundError(
-                f"Missing {directory / name}. Import V2 files with scripts/import_resources.py."
-            )
+    files = [directory / name for name in ("BCV2ABbcs.fa", "BCV2AB.Sk8.kmerfile")]
+    missing = [str(f) for f in files if not f.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing files in paths.barcode_reference — {', '.join(missing)}. "
+            "Import V2 files with scripts/import_resources.py if needed."
+        )
 
 
 def extract(config, sample, locus):
@@ -84,8 +86,9 @@ def generate(config, sample, locus):
     source = work / "molecules"
     destination = root / "matrices" / locus
     destination.mkdir(exist_ok=True, parents=True)
-    segmentation = config["paths"]["segmentation"] / sample
     cellbin = config["matrix"]["cellbin"]
+    if cellbin:
+        segmentation = config["paths"]["segmentation"] / sample
     with TemporaryDirectory(dir=work) as tmp:
         stage = Path(tmp)
         positions = stage / "spot_mapping.tsv"

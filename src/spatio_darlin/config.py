@@ -7,18 +7,34 @@ import yaml
 LOCUS_NAMES = {"CA": "Col1a1", "RA": "Rosa", "TA": "Tigre"}
 
 
-def load_config(filename="config.yaml"):
-    """Resolve paths once so commands and notebooks can run from any directory."""
+class _Loader(yaml.SafeLoader):
+    """Reject duplicate settings instead of silently keeping the last one."""
+
+    def construct_mapping(self, node, deep=False):
+        keys = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node)
+            if not isinstance(key, str) or key in keys:
+                raise ValueError(
+                    f"Invalid or duplicate YAML key {key!r} on line {key_node.start_mark.line + 1}"
+                )
+            keys.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def load_config(filename="config.yaml", *, stage="run", locus=None):
+    """Validate settings and resolve only paths supplied in the YAML file."""
+    from .settings import validate_settings
+
     path = Path(filename).resolve()
-    config = yaml.safe_load(path.read_text())
+    try:
+        config = yaml.load(path.read_text(), Loader=_Loader)
+    except yaml.YAMLError as error:
+        raise ValueError(f"Invalid YAML in {path}\n{error}") from error
+    validate_settings(config, stage, locus)
     config["paths"] = {
         name: (path.parent / value).resolve() for name, value in config["paths"].items()
     }
-    if not config["loci"] or not set(config["loci"]).issubset(LOCUS_NAMES):
-        raise ValueError("Choose loci from CA, RA and TA.")
-    for sample in config["samples"]:
-        if not sample or sample in (".", "..") or Path(sample).name != sample:
-            raise ValueError(f"Expected a sample name, got {sample!r}.")
     return config
 
 
