@@ -1,45 +1,9 @@
 """Count and correct lineage barcodes within each spatial barcode and UMI."""
 
-from collections import Counter
 from math import ceil
 
-import dnaio
-import numpy as np
 import pandas as pd
 from umi_tools import UMIClusterer
-
-
-def count_molecules(fastq, spatial_dir):
-    """Join read 2 sequences to the zero-based read indices reported by BSTMatrix."""
-    with (spatial_dir / "out.qual.stat").open() as handle:
-        total = int(next(handle).split("\t")[1])
-
-    # Each line represents one corrected spot and UMI. A compact lookup keeps
-    # FASTQ order independent of the order in which BSTMatrix writes its groups.
-    group_index = np.full(total, -1, dtype=np.int32)
-    groups = []
-    with (spatial_dir / "out.bc_umi_read.tsv.id").open() as handle:
-        for index, line in enumerate(handle):
-            spot, umi, indices = line.split("\t", 2)
-            groups.append((spot, umi))
-            group_index[np.fromstring(indices, sep="\t", dtype=np.int64)] = index
-
-    counts = [Counter() for _ in groups]
-    lengths = Counter()
-    with dnaio.open(fastq) as records:
-        for record, index in zip(records, group_index, strict=True):
-            sequence = record.sequence
-            lengths[len(sequence)] += 1
-            if index >= 0:
-                counts[index][sequence] += 1
-
-    rows = (
-        (spot, umi, sequence, reads)
-        for (spot, umi), counter in zip(groups, counts)
-        for sequence, reads in counter.items()
-    )
-    molecules = pd.DataFrame(rows, columns=["spot", "umi", "barcode", "reads"])
-    return molecules, pd.Series(lengths, name="reads").sort_index().rename_axis("length")
 
 
 def filter_molecules(molecules, min_reads):
@@ -94,7 +58,7 @@ def filter_carryover(molecules, spots, min_ratio, min_reads):
 
 
 def write_molecules(molecules, directory):
-    """Write the two headerless files expected by BSTMatrix step 3."""
+    """Write filtered molecules and ordered lineage features for matrix construction."""
     directory.mkdir(parents=True, exist_ok=True)
     molecules[["spot", "umi", "barcode", "reads"]].to_csv(
         directory / "out.umi_gene.tsv", sep="\t", index=False, header=False

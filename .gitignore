@@ -8,7 +8,10 @@ build/
 dist/
 /data
 /results/
-/vendor/BSTMatrix/*
-!/vendor/BSTMatrix/README.md
+/vendor/BSTMatrix/
 /resources/allele_bank/*.csv.gz
 /rna/
+
+/rust/*/target/
+/src/spatio_darlin/_spatio_matrix*.so
+/resources/barcode/

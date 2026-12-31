@@ -18,11 +18,7 @@ dependencies:
   - biopython>=1.87,<2
   - toolz>=1,<2
   - tqdm>=4.66,<5
-  - perl
-  - r-base=4.5
-  - r-optparse
-  - r-ggplot2
-  - r-scales
+  - rust>=1.85
   - py-opencv
   - tifffile
   - imagecodecs

@@ -12,7 +12,7 @@ The diagram shows the CA read structure and the preprocessing steps shared by CA
 
 ## Installation
 
-Run the following commands from the repository root on Linux x86-64. Pixi installs the Python package in editable mode and provides the Perl, R and Python dependencies used by BSTMatrix.
+Run the following commands from the repository root on Linux x86-64. Pixi installs the Python package and builds the S3000 V2 extension with Rust and maturin. The initial build needs access to the pinned Cargo dependencies.
 
 ```bash
 pixi install --locked
@@ -32,11 +32,11 @@ With Conda active, omit `pixi run` from subsequent commands.
 
 ### Install local resources
 
-On a fresh checkout, import [BSTMatrix v2.4.f.4](vendor/BSTMatrix/README.md) and the three allele banks from their unpacked directories. This copies the required runtime files into `vendor/BSTMatrix/` and the reference tables into `resources/allele_bank/`. The original files stay in place. Git excludes these third-party resources.
+The Rust extension uses three S3000 V2 files from the original `ref_file/` directory of the BIO_MARK BSTMatrix v2.4.f.4 distribution. Supply `BCV2ABbcs.fa`, `BCV2AB.Sk8.kmerfile` and `barcode-index.txt` together. The importer copies these three files to `resources/barcode/` and the three allele banks to `resources/allele_bank/`. Both sets of reference data stay local and are excluded from Git. The pipeline runs without vendor programs, Perl or R.
 
 ```bash
 pixi run python scripts/import_resources.py \
-    --bstmatrix /path/to/BSTMatrix_v2.4.f.4_release_20250902 \
+    --barcode-reference /path/to/ref_file \
     --allele-bank /path/to/allele_bank
 ```
 
@@ -87,8 +87,8 @@ The command processes one locus at a time, then integrates the retained alleles 
 
 | Stage | Reads | Produces |
 | --- | --- | --- |
-| `preprocess` | FASTQ pairs | Trimmed pairs and spatial barcode–UMI assignments |
-| `barcode-qc` | Trimmed R2 and read indices | Corrected molecules, annotated sequences and QC plots |
+| `preprocess` | FASTQ pairs | Trimmed pairs, spatial counts, molecule table and length histogram |
+| `barcode-qc` | Raw molecule table and length histogram | Corrected molecules, annotated sequences and QC plots |
 | `matrix` | Corrected molecules and slide data | Spatial matrices and cell matrices |
 | `clone-qc` | Cell matrices, annotations and allele banks | Per-locus cell and allele tables |
 | `integrate` | Per-locus clone tables | Joint assignments and clone sizes |
@@ -133,21 +133,19 @@ For the L0927_Brain reference run, 39,022 retained cell–allele observations re
 
 ## Reuse completed matrices
 
-The second tutorial and the downstream commands need only the cell matrices, sequence annotations and allele banks. To repeat the cell aggregation alone, use the original level 1 matrix and the matching cell map.
+The second tutorial and downstream commands need only the cell matrices, sequence annotations and allele banks. To repeat spatial mapping and cell aggregation with a new segmentation, keep the `intermediate/<locus>/molecules/` directories and run `pixi run spatio-darlin matrix`. The Rust implementation writes the whole Level 1 grid and, when enabled, the cell matrix. Only the optional AnnData export opens the H&E image.
 
-```python
-from spatio_darlin import load_config
-from spatio_darlin.config import work_dir
-from spatio_darlin.matrix import export_matrices
+For a previous BSTMatrix analysis, start with the current [config.yaml](config.yaml) and choose a fresh output directory. Use `paths.barcode_reference` and `spatial_barcode` for the Rust workflow. The migration checker can read archived outputs without installing the old programs.
 
-config = load_config()
-sample = config["samples"][0]
-for locus in config["loci"]:
-    bst = work_dir(config, sample, locus) / "bstmatrix"
-    export_matrices(config, sample, locus, bst)
+### Check a migration
+
+Use the previous S3000 run with its intermediate files and the original segmentation. The checker compares spatial statistics, filtered molecules, barcode assignments, Level 1 positions, cell IDs, features and both sparse matrices. It exits with a nonzero status on a mismatch. See the [four-slide validation results](docs/validation.md).
+
+```bash
+pixi run python scripts/validate_matrices.py results/L0927_Brain baseline/L0927_Brain \
+  --grid baseline/L0927_Brain/matrices/CA/level_1 \
+  --segmentation data/segmentation/cell/L0927_Brain
 ```
-
-This also refreshes the selected spatial levels. Use it after all requested level matrices have been written and before cleaning up the work directory.
 
 ## Reference
 

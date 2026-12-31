@@ -2,9 +2,9 @@
 
 ## Spatial and lineage barcodes
 
-Cutadapt trims the 3′ and 5′ primer fragments on read 2 in separate passes. Both fragments must match. BSTMatrix step 1 identifies the spatial barcode and UMI from read 1. Its zero-based indices connect each corrected spot–UMI pair to trimmed read 2 sequences.
+Cutadapt trims the 3′ and 5′ primer fragments on read 2 in separate passes. Both fragments must match. The Rust decoder matches the three V2 spatial barcode segments in read 1, using linker positions and the V2 reference sequences. It uses 8-mer seeds to rescue damaged segments, resolves A/B variants and corrects UMIs within each spatial barcode. Trimmed mates must have matching identifiers and equal record counts.
 
-The workflow streams read 2 once, counts lengths and accumulates sequence counts within each mapped spot–UMI group. A molecule at this point is one distinct sequence in one group. A read without a spatial assignment contributes only to the read-length distribution.
+The decoder retains compact assignments in memory and reads R2 once. It writes a read-length histogram over all trimmed reads and a molecule table grouped by spatial barcode, corrected UMI and R2 sequence. The following Python filters operate on this table.
 
 1. **Read support.** Discard each raw sequence supported by fewer than two reads within its group.
 2. **Sequencing errors.** Group sequences by spot, UMI and sequence length. Apply directional clustering with UMI-tools. Use a minimum distance of one base and otherwise round up 2% of the sequence length. Sum reads for each cluster under its most abundant sequence.
@@ -15,9 +15,9 @@ The two read thresholds act at different times. For example, two raw sequences s
 
 ## Annotation and spatial aggregation
 
-darlin-core annotates distinct corrected sequences against Col1a1 (CA), Rosa (RA) or Tigre (TA). The workflow passes the sequence identifiers and molecule counts to BSTMatrix in place of gene assignments. Steps 3–5 link chip positions and construct the spatial matrices.
+darlin-core annotates distinct corrected sequences against Col1a1 (CA), Rosa (RA) or Tigre (TA). The Rust mapper decodes the 18 optical cycles in `HE.txt` using the local reference index. A read's spatial tag is distinct from the physical Level 1 spot. Exact matches, one-cycle candidate expansions, UMI outlier rejection and local UMI evidence resolve the tag to a block and a position within the block. Each locus has its own candidate set. Unresolved assignments are excluded from the matrix.
 
-The exported matrices span the whole slide. Cell aggregation uses the full level 1 matrix and the external spot-to-cell mapping. Tissue identification by BSTMatrix also produces region-specific files inside the work directory.
+Level 1 traverses the hexagonal grid in breadth-first order, including the gap between blocks. Each mapped filtered molecule adds one UMI to its spot and lineage sequence. The number of supporting reads does not weight this count. Spot IDs use zero-based `L1_` suffixes. Matrix Market indices start at one. Segmentation rows map these spot IDs to cells in first appearance order. A spot assigned to several cells contributes its full count to each, so the cell total can exceed the spot total. Unassigned spots contribute only to the spot matrix. All segmented cells and all corrected features remain in the output, including those with zero counts.
 
 ## Cell-level filters
 

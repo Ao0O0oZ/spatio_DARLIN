@@ -31,11 +31,9 @@ Use `<sample>_<locus>_R1.fastq.gz` and `<sample>_<locus>_R2.fastq.gz`. Both mate
 
 ## Slide data
 
-The vendor decoding table `<sample>-HE.txt` links spatial barcodes to the chip. The H&E image provides tissue boundaries. The fluorescence image is optional when using H&E and precomputed segmentation.
+The vendor decoding table `<sample>-HE.txt` links spatial barcodes to the chip. The matrix stage needs only this text file and the matching segmentation. The optional AnnData export reads the H&E TIFF. Both the table and TIFF can be supplied with a final `.gz` extension. The Rust pipeline does not use the fluorescence image.
 
 Use the cell map and positions from the **same slide**. The tab-separated `all_barcode_num.txt` maps each level 1 barcode to a cell label, without a header. The workflow copies the matching cell positions from `barcodes_pos.tsv.gz`. To export spatial matrices without segmentation, set `matrix.cellbin` to `false`.
-
-Use simple sample names and paths. The vendor tools pass absolute paths to shell commands. Use letters, digits, underscores, dots and hyphens in directory names. Avoid spaces and shell metacharacters.
 
 ## RNA expression
 
@@ -64,4 +62,4 @@ The local importer reads `allele_bank_Gr_CA.csv.gz`, `allele_bank_Gr_RA.csv.gz` 
 
 ## Working space
 
-The L0927_Brain FASTQ pairs occupy about 23 GB. Allow additional space for trimmed reads, temporary files, vendor output and matrices. The integration step constructs dense pairwise arrays whose memory use grows quadratically with the number of distinct allele combinations. Run large slides on a high-memory machine.
+The L0927_Brain FASTQ pairs occupy about 23 GB. Allow additional space for trimmed reads, temporary files, molecule tables and matrices. The integration step constructs dense pairwise arrays whose memory use grows quadratically with the number of distinct allele combinations. Run large slides on a high-memory machine.

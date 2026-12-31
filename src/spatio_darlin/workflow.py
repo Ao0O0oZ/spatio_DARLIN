@@ -2,17 +2,16 @@
 
 import pandas as pd
 
+from . import native
 from .allele import annotate_alleles
 from .barcode_qc import (
     barcode_fractions,
     correct_barcodes,
-    count_molecules,
     filter_carryover,
     filter_molecules,
     summarize_spots,
     write_molecules,
 )
-from .bstmatrix import run_bstmatrix
 from .config import log_path, sample_dir, work_dir
 from .matrix import generate_matrices
 from .preprocessing import trim_primers
@@ -21,8 +20,10 @@ __all__ = ["generate_matrices", "integrate_loci", "preprocess", "run_barcode_qc"
 
 
 def preprocess(config, sample, locus):
+    native.check_read_references(config)
     trim_primers(config, sample, locus)
-    return run_bstmatrix(config, sample, locus, "1")
+    # Former entry point: run_bstmatrix(config, sample, locus, "1")
+    return native.extract(config, sample, locus)
 
 
 def save_metrics(root, filename, locus, rows):
@@ -63,7 +64,7 @@ def calculate_barcode_qc(raw, params):
 def write_barcode_results(config, sample, locus, lengths, stages):
     """Write molecule counts, allele calls and the QC summary for one locus."""
     root = sample_dir(config, sample)
-    directory = work_dir(config, sample, locus) / "bstmatrix/02.Umi2Gene"
+    directory = work_dir(config, sample, locus) / "molecules"
     write_molecules(stages["filtered"], directory)
     calls = annotate_alleles(directory, locus, **config["allele"])
     destination = root / "matrices" / locus
@@ -89,7 +90,7 @@ def write_barcode_results(config, sample, locus, lengths, stages):
 def run_barcode_qc(config, sample, locus):
     """Correct barcodes, collect diagnostics and annotate the retained sequences."""
     work = work_dir(config, sample, locus)
-    raw, lengths = count_molecules(work / "cutadapt/R2.fastq.gz", work / "bstmatrix/01.fastq2BcUmi")
+    raw, lengths = native.load_molecules(work)
     stages, spots = calculate_barcode_qc(raw, config["barcode_qc"])
     write_barcode_results(config, sample, locus, lengths, stages)
     if config["output"]["save_figures"]:

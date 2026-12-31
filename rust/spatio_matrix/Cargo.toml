@@ -1,0 +1,15 @@
+[package]
+name = "spatio-matrix"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "_spatio_matrix"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = {version = "0.23", features = ["abi3-py312"]}
+flate2 = "1"
+rayon = "1"
+anyhow = "1"

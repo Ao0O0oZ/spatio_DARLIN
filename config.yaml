@@ -9,7 +9,7 @@ paths:
   rna: data/mRNA/processed  # <sample>.h5ad or <sample>/ with a 10x RNA matrix
   segmentation: data/segmentation/cell
   allele_bank: resources/allele_bank
-  bstmatrix: vendor/BSTMatrix
+  barcode_reference: resources/barcode
   output: results
 
 cutadapt:
@@ -19,14 +19,9 @@ cutadapt:
   min_read_length: 10     # Minimum retained length in bases for each mate
   error_rate: 0           # Fraction of errors allowed in each primer match
 
-bstmatrix:
-  threads: 24
+spatial_barcode:
+  threads: 8
   barcode_type: V2
-  umi_previews: false           # Four full-slide UMI overlays in the work directory
-  detect_internal_background: false
-  grayscale_threshold: 200     # H&E tissue detection
-  fluorescence_channel: 2      # Zero-based channel when using fluorescence
-  fluorescence_threshold: 15
 
 barcode_qc:
   min_reads_per_molecule: 2              # Before correcting lineage barcodes
@@ -39,7 +34,6 @@ allele:
   min_sequence_length: 20   # Shortest barcode to annotate, in bases
 
 matrix:
-  levels: [1, 2, 3, 4, 5, 6, 7, 9, 18]  # Spatial matrices to export
   cellbin: true                          # Use existing cell segmentation
 
 clone_qc:
@@ -60,6 +54,6 @@ spatial:
 
 output:
   export_anndata: true     # Include RNA, lineage calls and H&E after joint integration
-  keep_intermediate: true  # Retain trimmed reads and BSTMatrix work files
+  keep_intermediate: true  # Retain trimmed reads and molecule tables
   save_figures: true
   figure_format: pdf

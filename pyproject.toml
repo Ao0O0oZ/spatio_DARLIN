@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
 
 [project]
 name = "spatio-darlin"
@@ -14,8 +14,12 @@ requires-python = ">=3.12"
 [project.scripts]
 spatio-darlin = "spatio_darlin.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.maturin]
+manifest-path = "rust/spatio_matrix/Cargo.toml"
+module-name = "spatio_darlin._spatio_matrix"
+python-source = "src"
+features = ["pyo3/extension-module"]
+locked = true
 
 [tool.ruff]
 line-length = 100

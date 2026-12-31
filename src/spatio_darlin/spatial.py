@@ -5,6 +5,7 @@ import pandas as pd
 import tifffile
 
 from .config import sample_dir
+from .slide import slide_file
 
 
 def read_rna(directory, sample):
@@ -16,6 +17,8 @@ def read_rna(directory, sample):
         return sc.read_h5ad(path)
 
     folder = directory / sample
+    if not (folder / "matrix.mtx.gz").exists() and (folder / "cell_split/mtx").is_dir():
+        folder = folder / "cell_split/mtx"
     adata = sc.read_10x_mtx(folder)
     metadata = folder / "metadata.tsv.gz"
     if metadata.exists():
@@ -62,7 +65,7 @@ def attach_spatial(adata, config, sample):
     adata.obsm["spatial_px"] = xy
     adata.obsm["spatial"] = xy * um_per_pixel
 
-    image = tifffile.imread(paths["images"] / f"{sample}-HE.tif")
+    image = tifffile.imread(slide_file(config, sample, "HE.tif"))
     images = {}
     scales = {"spot_diameter_fullres": params["marker_diameter_px"] * um_per_pixel}
     for key in ("hires", "lowres"):

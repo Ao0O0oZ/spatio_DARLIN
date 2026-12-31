@@ -10,8 +10,7 @@ L0927_Brain/
 ├── matrices/CA/
 │   ├── alleles.tsv
 │   ├── cellbin/
-│   ├── level_1/
-│   └── ...
+│   └── level_1/
 ├── clones/
 │   ├── CA/
 │   │   ├── cells.tsv
@@ -27,8 +26,8 @@ L0927_Brain/
 │   └── figures/
 ├── intermediate/CA/
 │   ├── cutadapt/
-│   ├── bstmatrix.txt
-│   └── bstmatrix/
+│   ├── spot_mapping.tsv
+│   └── molecules/
 └── logs/
 ```
 
@@ -86,7 +85,7 @@ The per-locus `alleles.tsv` uses the column names expected by MosaicLineage. `CB
 
 ## Matrices
 
-Each matrix directory contains `matrix.mtx.gz`, `features.tsv.gz`, `barcodes.tsv.gz` and `barcodes_pos.tsv.gz`. Rows correspond to corrected sequences and columns to bins or segmented cells. Values count UMIs. Join the first feature column to `barcode` in the parent directory's `alleles.tsv`. All resolutions share this annotation table.
+Each matrix directory contains `matrix.mtx.gz`, `features.tsv.gz`, `barcodes.tsv.gz` and `barcodes_pos.tsv.gz`. Rows correspond to corrected sequences and columns to bins or segmented cells. Values count UMIs. Join the first feature column to `barcode` in the parent directory's `alleles.tsv`. Both matrices share this annotation table.
 
 ## QC and logs
 
@@ -100,4 +99,4 @@ The barcode QC tutorial shows seven figures for the three example loci. With `ou
 | `<locus>_barcode_fraction.pdf` | Distribution of read fractions and their relationship to read support before the dominance filter. The dashed line marks the minimum fraction. |
 | `<locus>_reads_per_umi.pdf` | Spot-level reads versus UMIs, colored by their ratio, and the number of spots retained at each candidate ratio cutoff. |
 
-The work directory retains trimmed FASTQ files, vendor settings, read indices, molecule counts and full darlin-core annotations. Logs separate Cutadapt, spatial barcode extraction, barcode QC, matrix generation and cell aggregation by locus. When a vendor process fails, inspect its stage log first.
+The work directory retains trimmed FASTQ files, per-locus block coordinates (`spot_mapping.tsv`), raw molecule and length tables, corrected molecules, UMI statistics and darlin-core annotations. The matrix log gives the number of mapped tags, unmapped molecules, nonzero entries and segmented cells. The fixed Level 1 labels and coordinates are cached under `intermediate/chip/` and hard-linked into each locus when possible. Treat these shared files as read-only.
